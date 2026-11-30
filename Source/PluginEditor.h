@@ -35,6 +35,7 @@ private:
     hw::RackPushButton deEssExpandButton { "DE-ESS ADV" };
     hw::KnobCell* deEssAmountControl = nullptr;
     hw::KnobCell* deEssFreqControl = nullptr;
+    hw::KnobCell* duckControl = nullptr;
     bool deEssExpanded = false;
     std::vector<hw::KnobCell*> deEssAdvancedKnobs;
     juce::ComboBox deEssModeSelector, deEssTypeSelector;
