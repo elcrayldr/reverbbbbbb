@@ -8,6 +8,7 @@ VocalSpaceEditor::VocalSpaceEditor (VocalSpaceProcessor& p)
     namespace ids = cray::ids;
 
     content.setLookAndFeel (&lnf);
+    presetSelector.setLookAndFeel (&lnf);
     addAndMakeVisible (content);
     content.setBounds (0, 0, ui::kW, ui::kH);
     content.addAndMakeVisible (chassis);
@@ -39,6 +40,18 @@ VocalSpaceEditor::VocalSpaceEditor (VocalSpaceProcessor& p)
     sigLed.setBounds (X[0] + 140, 236, 56, 36);
     content.addAndMakeVisible (sigLed);
 
+    // Presets vocales: escriben en parametros reales del DSP.
+    presetSelector.addItem ("LEAD - MODERN PLATE", 1);
+    presetSelector.addItem ("LEAD - DARK PLATE", 2);
+    presetSelector.addItem ("LEAD - TIGHT ROOM", 3);
+    presetSelector.addItem ("LEAD - WIDE HALL", 4);
+    presetSelector.addItem ("DOUBLES - WIDE CHAMBER", 5);
+    presetSelector.addItem ("ADLIBS - LONG HALL", 6);
+    presetSelector.setSelectedId (1, dontSendNotification);
+    presetSelector.setBounds (X[1] + 10, 126, 176, 22);
+    presetSelector.onChange = [this] { applyVocalPreset (presetSelector.getSelectedId()); };
+    content.addAndMakeVisible (presetSelector);
+
     // 02 REVERB ENGINE
     lcd.setBounds (X[1] + 10, 68, 128, 54);
     content.addAndMakeVisible (lcd);
@@ -46,7 +59,7 @@ VocalSpaceEditor::VocalSpaceEditor (VocalSpaceProcessor& p)
     content.addAndMakeVisible (tailLed);
     engineSelector = std::make_unique<hw::EngineSelector> (proc.apvts, ids::engine,
                                                            StringArray { "HALL", "ROOM", "PLATE", "CHAMBER" });
-    engineSelector->setBounds (X[1] + 8, 130, 180, 196);
+    engineSelector->setBounds (X[1] + 8, 151, 180, 175);
     content.addAndMakeVisible (*engineSelector);
 
     // 03 SPACE
@@ -68,11 +81,18 @@ VocalSpaceEditor::VocalSpaceEditor (VocalSpaceProcessor& p)
     addKnob (ids::highCut,  "HIGH CUT", hz,  X[5] + 158, 198, false);
 
     // 07 VOCAL CONTROL
-    grMeter.setBounds (X[6] + 12, 66, 56, 262);
+    deEssExpandButton.setBounds (X[6] + 78, 66, 204, 28);
+    deEssExpandButton.setClickingTogglesState (true);
+    deEssExpandButton.onClick = [this] { setDeEssExpanded (deEssExpandButton.getToggleState()); };
+    content.addAndMakeVisible (deEssExpandButton);
+    grMeter.setBounds (X[6] + 10, 102, 58, 220);
     content.addAndMakeVisible (grMeter);
-    addKnob (ids::deEss,     "DE-ESS",  pct, X[6] + 82,  66,  false);
-    addKnob (ids::deEssFreq, "FREQ",    hz,  X[6] + 82,  198, false);
-    addKnob (ids::duck,      "DUCK",    pct, X[6] + 160, 100, true);
+    addKnob (ids::deEss, "DE-ESS AMOUNT", pct, X[6] + 76, 100, false);
+    deEssAmountControl = knobs.back().get();
+    addKnob (ids::deEssFreq, "DETECTION", hz, X[6] + 76, 218, false);
+    deEssFreqControl = knobs.back().get();
+    addKnob (ids::duck, "DUCK", pct, X[6] + 160, 100, true);
+    setDeEssExpanded (false);
 
     // 08 OUTPUT
     vuOut.setBounds (X[7] + 10, 68, 196, 100);
@@ -100,6 +120,56 @@ VocalSpaceEditor::~VocalSpaceEditor()
 {
     stopTimer();
     content.setLookAndFeel (nullptr);
+    presetSelector.setLookAndFeel (nullptr);
+}
+
+
+void VocalSpaceEditor::setDeEssExpanded (bool expanded)
+{
+    deEssExpanded = expanded;
+    if (deEssAmountControl != nullptr) deEssAmountControl->setVisible (expanded);
+    if (deEssFreqControl != nullptr) deEssFreqControl->setVisible (expanded);
+    grMeter.setVisible (expanded);
+    deEssExpandButton.setToggleState (expanded, dontSendNotification);
+    deEssExpandButton.repaint();
+}
+
+void VocalSpaceEditor::applyVocalPreset (int presetId)
+{
+    struct Preset
+    {
+        float engine, size, decay, predelay, erLevel, erSpread, modRate, modDepth;
+        float lowCut, highCut, damping, deEss, deEssFreq, duck, mix, inGain, outGain;
+    };
+
+    static const Preset presets[] = {
+        { 2, 0.42f, 1.65f, 58.0f, 0.16f, 0.42f, 0.32f, 0.10f, 180.0f, 10500.0f, 0.36f, 0.34f, 7200.0f, 0.30f, 1.0f, 0.0f, 0.0f },
+        { 2, 0.38f, 1.35f, 48.0f, 0.12f, 0.35f, 0.22f, 0.08f, 210.0f, 7800.0f, 0.62f, 0.48f, 6500.0f, 0.34f, 1.0f, 0.0f, 0.0f },
+        { 1, 0.28f, 0.72f, 22.0f, 0.52f, 0.24f, 0.18f, 0.04f, 160.0f, 9800.0f, 0.42f, 0.28f, 7000.0f, 0.20f, 1.0f, 0.0f, 0.0f },
+        { 0, 0.72f, 2.65f, 72.0f, 0.30f, 0.68f, 0.42f, 0.16f, 190.0f, 11500.0f, 0.32f, 0.32f, 7400.0f, 0.42f, 1.0f, 0.0f, 0.0f },
+        { 3, 0.58f, 1.10f, 34.0f, 0.40f, 0.82f, 0.55f, 0.22f, 220.0f, 12500.0f, 0.28f, 0.30f, 7600.0f, 0.18f, 1.0f, 0.0f, 0.0f },
+        { 0, 0.78f, 3.80f, 96.0f, 0.24f, 0.76f, 0.36f, 0.18f, 200.0f, 12000.0f, 0.34f, 0.38f, 7000.0f, 0.48f, 1.0f, 0.0f, 0.0f }
+    };
+
+    if (presetId < 1 || presetId > (int) (sizeof (presets) / sizeof (presets[0])))
+        return;
+
+    const auto& v = presets[presetId - 1];
+    auto set = [this] (const char* id, float value)
+    {
+        if (auto* param = proc.apvts.getParameter (id))
+            param->setValueNotifyingHost (param->convertTo0to1 (value));
+    };
+
+    set (cray::ids::engine, v.engine); set (cray::ids::size, v.size);
+    set (cray::ids::decay, v.decay); set (cray::ids::preDelay, v.predelay);
+    set (cray::ids::erLevel, v.erLevel); set (cray::ids::erSpread, v.erSpread);
+    set (cray::ids::modRate, v.modRate); set (cray::ids::modDepth, v.modDepth);
+    set (cray::ids::lowCut, v.lowCut); set (cray::ids::highCut, v.highCut);
+    set (cray::ids::damping, v.damping); set (cray::ids::deEss, v.deEss);
+    set (cray::ids::deEssFreq, v.deEssFreq); set (cray::ids::duck, v.duck);
+    set (cray::ids::mix, v.mix); set (cray::ids::inGain, v.inGain);
+    set (cray::ids::outGain, v.outGain);
 }
 
 void VocalSpaceEditor::resized()
