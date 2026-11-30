@@ -120,8 +120,6 @@ public:
         pdSm.setTime (0.08f, sr);
         for (auto* s : { &mixSm, &erLvSm, &duckSm, &modSm }) s->setTime (0.03f, sr);
 
-        dsAtk = 1.0f - std::exp (-1.0f / (0.001f * sr));
-        dsRel = 1.0f - std::exp (-1.0f / (0.080f * sr));
         dkAtk = 1.0f - std::exp (-1.0f / (0.005f * sr));
         dkRel = 1.0f - std::exp (-1.0f / (0.200f * sr));
 
