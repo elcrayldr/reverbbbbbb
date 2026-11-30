@@ -105,6 +105,8 @@ VocalSpaceEditor::VocalSpaceEditor (VocalSpaceProcessor& p)
     addKnob (ids::deEssRelease, "RELEASE", ms, X[6] + 165, 218, false);
     deEssAdvancedKnobs.push_back (knobs.back().get());
 
+    deEssModeSelector.setLookAndFeel (&lnf);
+    deEssTypeSelector.setLookAndFeel (&lnf);
     deEssModeSelector.addItem ("PRE", 1);
     deEssModeSelector.addItem ("POST", 2);
     deEssModeSelector.addItem ("DUAL", 3);
@@ -155,6 +157,8 @@ VocalSpaceEditor::~VocalSpaceEditor()
     stopTimer();
     content.setLookAndFeel (nullptr);
     presetSelector.setLookAndFeel (nullptr);
+    deEssModeSelector.setLookAndFeel (nullptr);
+    deEssTypeSelector.setLookAndFeel (nullptr);
 }
 
 
