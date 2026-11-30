@@ -48,3 +48,14 @@ target_link_libraries(CrayLdrVocalSpace
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)
+
+
+include(CTest)
+if (BUILD_TESTING)
+    add_executable(VocalSpaceCoreSmoke tests/ReverbCoreSmoke.cpp)
+    target_compile_features(VocalSpaceCoreSmoke PRIVATE cxx_std_17)
+    if (MSVC)
+        target_compile_options(VocalSpaceCoreSmoke PRIVATE /utf-8)
+    endif()
+    add_test(NAME VocalSpaceCoreSmoke COMMAND VocalSpaceCoreSmoke)
+endif()
