@@ -93,6 +93,38 @@ VocalSpaceEditor::VocalSpaceEditor (VocalSpaceProcessor& p)
     addKnob (ids::deEssFreq, "DETECTION", hz, X[6] + 76, 218, false);
     deEssFreqControl = knobs.back().get();
     addKnob (ids::duck, "DUCK", pct, X[6] + 160, 100, true);
+
+    // Controles avanzados reales del de-esser (segunda vista desplegable).
+    addKnob (ids::deEssThreshold, "THRESHOLD", dB, X[6] + 70, 100, false);
+    deEssAdvancedKnobs.push_back (knobs.back().get());
+    addKnob (ids::deEssRange, "RANGE", dB, X[6] + 165, 100, false);
+    deEssAdvancedKnobs.push_back (knobs.back().get());
+    addKnob (ids::deEssAttack, "ATTACK", ms, X[6] + 70, 218, false);
+    deEssAdvancedKnobs.push_back (knobs.back().get());
+    addKnob (ids::deEssRelease, "RELEASE", ms, X[6] + 165, 218, false);
+    deEssAdvancedKnobs.push_back (knobs.back().get());
+
+    deEssModeSelector.addItem ("PRE", 1);
+    deEssModeSelector.addItem ("POST", 2);
+    deEssModeSelector.addItem ("DUAL", 3);
+    deEssModeSelector.setBounds (X[6] + 5, 102, 60, 24);
+    content.addAndMakeVisible (deEssModeSelector);
+    deEssModeAttach = std::make_unique<AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, ids::deEssMode, deEssModeSelector);
+
+    deEssTypeSelector.addItem ("WIDE", 1);
+    deEssTypeSelector.addItem ("SPLIT", 2);
+    deEssTypeSelector.setBounds (X[6] + 5, 132, 60, 24);
+    content.addAndMakeVisible (deEssTypeSelector);
+    deEssTypeAttach = std::make_unique<AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, ids::deEssType, deEssTypeSelector);
+
+    deEssAuditionButton.setBounds (X[6] + 5, 172, 62, 22);
+    content.addAndMakeVisible (deEssAuditionButton);
+    deEssAuditionAttach = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, ids::deEssAudition, deEssAuditionButton);
+
+    deEssStereoLinkButton.setBounds (X[6] + 5, 200, 62, 22);
+    content.addAndMakeVisible (deEssStereoLinkButton);
+    deEssStereoLinkAttach = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, ids::deEssStereoLink, deEssStereoLinkButton);
+
     setDeEssExpanded (false);
 
     // 08 OUTPUT
@@ -128,9 +160,16 @@ VocalSpaceEditor::~VocalSpaceEditor()
 void VocalSpaceEditor::setDeEssExpanded (bool expanded)
 {
     deEssExpanded = expanded;
-    if (deEssAmountControl != nullptr) deEssAmountControl->setVisible (expanded);
-    if (deEssFreqControl != nullptr) deEssFreqControl->setVisible (expanded);
-    grMeter.setVisible (expanded);
+    // La vista principal conserva Amount/Frequency/Duck; la avanzada los sustituye.
+    if (deEssAmountControl != nullptr) deEssAmountControl->setVisible (! expanded);
+    if (deEssFreqControl != nullptr) deEssFreqControl->setVisible (! expanded);
+    if (knobs.size() > 0) knobs.back()->setVisible (! expanded); // Duck
+    grMeter.setVisible (! expanded);
+    for (auto* control : deEssAdvancedKnobs) if (control != nullptr) control->setVisible (expanded);
+    deEssModeSelector.setVisible (expanded);
+    deEssTypeSelector.setVisible (expanded);
+    deEssAuditionButton.setVisible (expanded);
+    deEssStereoLinkButton.setVisible (expanded);
     deEssExpandButton.setToggleState (expanded, dontSendNotification);
     deEssExpandButton.repaint();
 }
