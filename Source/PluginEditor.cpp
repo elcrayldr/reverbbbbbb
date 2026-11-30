@@ -93,6 +93,7 @@ VocalSpaceEditor::VocalSpaceEditor (VocalSpaceProcessor& p)
     addKnob (ids::deEssFreq, "DETECTION", hz, X[6] + 76, 218, false);
     deEssFreqControl = knobs.back().get();
     addKnob (ids::duck, "DUCK", pct, X[6] + 160, 100, true);
+    duckControl = knobs.back().get();
 
     // Controles avanzados reales del de-esser (segunda vista desplegable).
     addKnob (ids::deEssThreshold, "THRESHOLD", dB, X[6] + 70, 100, false);
@@ -163,7 +164,7 @@ void VocalSpaceEditor::setDeEssExpanded (bool expanded)
     // La vista principal conserva Amount/Frequency/Duck; la avanzada los sustituye.
     if (deEssAmountControl != nullptr) deEssAmountControl->setVisible (! expanded);
     if (deEssFreqControl != nullptr) deEssFreqControl->setVisible (! expanded);
-    if (knobs.size() > 0) knobs.back()->setVisible (! expanded); // Duck
+    if (duckControl != nullptr) duckControl->setVisible (! expanded);
     grMeter.setVisible (! expanded);
     for (auto* control : deEssAdvancedKnobs) if (control != nullptr) control->setVisible (expanded);
     deEssModeSelector.setVisible (expanded);
