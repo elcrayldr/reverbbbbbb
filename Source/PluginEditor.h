@@ -36,6 +36,11 @@ private:
     hw::KnobCell* deEssAmountControl = nullptr;
     hw::KnobCell* deEssFreqControl = nullptr;
     bool deEssExpanded = false;
+    std::vector<hw::KnobCell*> deEssAdvancedKnobs;
+    juce::ComboBox deEssModeSelector, deEssTypeSelector;
+    juce::ToggleButton deEssAuditionButton { "AUDITION" }, deEssStereoLinkButton { "ST LINK" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> deEssModeAttach, deEssTypeAttach;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> deEssAuditionAttach, deEssStereoLinkAttach;
 
     void applyVocalPreset (int presetId);
     void setDeEssExpanded (bool expanded);
