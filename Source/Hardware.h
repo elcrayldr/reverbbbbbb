@@ -684,4 +684,42 @@ public:
 private:
     String upText, downText;
 };
+
+class RackPushButton : public Button
+{
+public:
+    explicit RackPushButton (String caption) : Button ("rackPushButton"), text (std::move (caption))
+    {
+        setMouseCursor (MouseCursor::PointingHandCursor);
+    }
+
+    void paintButton (Graphics& g, bool highlighted, bool down) override
+    {
+        const auto b = getLocalBounds().toFloat();
+        const auto bezel = b.reduced (1.0f);
+        g.setColour (Colours::black.withAlpha (0.72f));
+        g.fillRoundedRectangle (bezel.translated (0.0f, 2.0f), 4.0f);
+        g.setGradientFill (ColourGradient (Colour (0xff777b80), bezel.getX(), bezel.getY(),
+                                           Colour (0xff17191c), bezel.getRight(), bezel.getBottom(), false));
+        g.fillRoundedRectangle (bezel, 4.0f);
+        const auto cap = bezel.reduced (3.0f).translated (0.0f, down ? 1.5f : 0.0f);
+        g.setGradientFill (ColourGradient (down ? Colour (0xff17191c) : Colour (0xffd7d9dc),
+                                           cap.getX(), cap.getY(),
+                                           down ? Colour (0xff34373b) : Colour (0xff55595e),
+                                           cap.getRight(), cap.getBottom(), false));
+        g.fillRoundedRectangle (cap, 2.5f);
+        g.setColour (Colours::white.withAlpha (highlighted ? 0.48f : 0.22f));
+        g.drawRoundedRectangle (cap.reduced (0.5f), 2.0f, 0.8f);
+        const auto led = Rectangle<float> (cap.getRight() - 12.0f, cap.getCentreY() - 2.5f, 5.0f, 5.0f);
+        g.setColour (getToggleState() ? col::amber : col::amber.withMultipliedBrightness (0.18f));
+        g.fillEllipse (led);
+        g.setColour (col::print.withAlpha (0.96f));
+        g.setFont (mono (9.5f));
+        g.drawText (text, cap.reduced (5.0f, 0.0f).withTrimmedRight (10.0f), Justification::centred, false);
+    }
+
+private:
+    String text;
+};
+
 } // namespace hw
