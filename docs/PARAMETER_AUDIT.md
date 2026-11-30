@@ -19,8 +19,15 @@ Scope: source-level wiring review of the current branch. This document does not 
 | Low Cut | High-pass biquad on the wet output | Connected. Coefficients are recalculated per block without parameter smoothing. |
 | High Cut | Low-pass biquad on the wet output | Connected. Coefficients are recalculated per block without parameter smoothing. |
 | HF Damping | One-pole low-pass feedback damping in each FDN line | Connected. Single damping pole; no independent LF/MF/HF decay times. |
-| De-Ess Amount | Enables a band-pass detector and shifts its threshold from -6 to -40 dBFS; attenuation is applied to the detected band before the reverb | Connected, but not a professional de-esser yet: fixed attack/release, fixed ratio/range, no lookahead, no wide/split modes, no PRE/POST/DUAL selector. |
-| De-Ess Frequency | Tunes the detector band-pass centre frequency | Connected. Detector bandwidth is fixed (Q 1.4). |
+| De-Ess Amount | Wet-intensity macro (0–100%) multiplying the maximum attenuation set by Range | Connected. |
+| De-Ess Frequency | Tunes independent PRE/POST band-pass detector centres | Connected. Detector bandwidth is fixed (Q 1.4). |
+| De-Ess Threshold | Detector threshold in dBFS (-60 to -6 dBFS) | Connected. |
+| De-Ess Range | Maximum attenuation in dB (0–18 dB), scaled by De-Ess Amount | Connected. |
+| De-Ess Attack / Release | Envelope timing (0.1–20 ms / 10–500 ms) | Connected. |
+| De-Ess Position | PRE (before predelay/reverb input), POST (wet return), or DUAL (half range at each stage) | Connected. |
+| De-Ess Type | WIDE attenuates the full signal; SPLIT subtracts only the detected band | Connected. |
+| De-Ess Audition / Stereo Link | Audition outputs the detected band; Stereo Link shares the stronger L/R detector envelope | Connected. |
+| De-Ess Lookahead | Not exposed in this stage. | Not implemented; adding it requires correct plugin latency reporting and dry/wet alignment. |
 | Vocal Duck | Dry-signal peak envelope controls wet gain | Connected, but basic: fixed 5 ms attack/200 ms release, no threshold, ratio, trim or external sidechain input. It is level-dependent. |
 | Mix | Equal-power dry/wet blend | Connected. Default is now 100% wet for AUX returns. |
 | Output Gain | dB-to-linear output gain ramp | Connected. |
@@ -45,7 +52,7 @@ The Windows workflow now builds the project and runs CTest. These tests are smok
 
 ## Required next DSP work
 
-1. Replace the simplified de-esser with a real detector/gain-control stage: threshold, range, attack, release, lookahead, wide/split, audition and PRE/POST/DUAL routing.
+1. Complete the de-esser with lookahead, a selectable Vocal/Allround detector response, adjustable detection bandwidth and explicit GUI controls. Current DSP now includes threshold/range/attack/release, WIDE/SPLIT, audition, stereo link and PRE/POST/DUAL routing.
 2. Replace the level-proportional duck control with a threshold/ratio/attack/release/trim envelope compressor acting only on wet return.
 3. Smooth cutoff and damping coefficient changes to avoid zipper noise.
 4. Implement and measure separate PLATE, ROOM and HALL algorithms rather than configuration variants of one FDN.
