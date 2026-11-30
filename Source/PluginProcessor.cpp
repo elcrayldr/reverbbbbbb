@@ -53,6 +53,14 @@ void VocalSpaceProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     p.damping    = get (cray::ids::damping);
     p.deEss      = get (cray::ids::deEss);
     p.deEssFreq  = get (cray::ids::deEssFreq);
+    p.deEssThreshold = get (cray::ids::deEssThreshold);
+    p.deEssRange = get (cray::ids::deEssRange);
+    p.deEssAttack = get (cray::ids::deEssAttack);
+    p.deEssRelease = get (cray::ids::deEssRelease);
+    p.deEssMode = (int) std::lround (get (cray::ids::deEssMode));
+    p.deEssType = (int) std::lround (get (cray::ids::deEssType));
+    p.deEssAudition = get (cray::ids::deEssAudition) > 0.5f;
+    p.deEssStereoLink = get (cray::ids::deEssStereoLink) > 0.5f;
     p.duck       = get (cray::ids::duck);
     p.mix        = get (cray::ids::mix);
 
