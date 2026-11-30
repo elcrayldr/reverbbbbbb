@@ -258,6 +258,30 @@ public:
         g.fillEllipse (dot.x - 1.8f, dot.y - 1.8f, 3.6f, 3.6f);
     }
 
+    void drawComboBox (Graphics& g, int width, int height, bool isButtonDown,
+                       int buttonX, int buttonY, int buttonW, int buttonH, ComboBox&) override
+    {
+        const Rectangle<float> outer (0.5f, 0.5f, (float) width - 1.0f, (float) height - 1.0f);
+        g.setColour (Colours::black.withAlpha (0.75f));
+        g.fillRoundedRectangle (outer.translated (0.0f, 1.5f), 3.0f);
+        g.setGradientFill (ColourGradient (Colour (0xff777b80), outer.getX(), outer.getY(),
+                                           Colour (0xff25282c), outer.getRight(), outer.getBottom(), false));
+        g.fillRoundedRectangle (outer, 3.0f);
+        const auto display = outer.reduced (2.0f);
+        g.setGradientFill (ColourGradient (Colour (0xff090a0b), display.getX(), display.getY(),
+                                           Colour (0xff1a1b1d), display.getX(), display.getBottom(), false));
+        g.fillRoundedRectangle (display, 2.0f);
+        g.setColour (Colours::white.withAlpha (0.18f));
+        g.drawRoundedRectangle (display, 2.0f, 0.7f);
+
+        const float cx = (float) buttonX + (float) buttonW * 0.5f;
+        const float cy = (float) buttonY + (float) buttonH * 0.5f;
+        Path arrow;
+        arrow.addTriangle (cx - 4.5f, cy - 2.0f, cx + 4.5f, cy - 2.0f, cx, cy + 3.5f);
+        g.setColour (col::amber.withAlpha (isButtonDown ? 1.0f : 0.88f));
+        g.fillPath (arrow);
+    }
+
     int getSliderThumbRadius (Slider&) override { return 15; }
 
     Slider::SliderLayout getSliderLayout (Slider& s) override
