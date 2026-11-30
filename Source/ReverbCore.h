@@ -16,8 +16,12 @@ struct Params
     float erLevel = 0.5f, erSpread = 0.5f;
     float modRate = 0.8f, modDepth = 0.3f;
     float lowCut = 80.0f, highCut = 12000.0f, damping = 0.4f;
-    float deEss = 0.0f, deEssFreq = 6500.0f, duck = 0.0f;
-    float mix = 0.3f;
+    float deEss = 0.0f, deEssFreq = 7200.0f, deEssThreshold = -30.0f, deEssRange = 6.0f;
+    float deEssAttack = 2.0f, deEssRelease = 90.0f;
+    int deEssMode = 0, deEssType = 1;
+    bool deEssAudition = false, deEssStereoLink = true;
+    float duck = 0.0f;
+    float mix = 1.0f;
 };
 
 struct DelayLine
@@ -116,8 +120,6 @@ public:
         pdSm.setTime (0.08f, sr);
         for (auto* s : { &mixSm, &erLvSm, &duckSm, &modSm }) s->setTime (0.03f, sr);
 
-        dsAtk = 1.0f - std::exp (-1.0f / (0.001f * sr));
-        dsRel = 1.0f - std::exp (-1.0f / (0.080f * sr));
         dkAtk = 1.0f - std::exp (-1.0f / (0.005f * sr));
         dkRel = 1.0f - std::exp (-1.0f / (0.200f * sr));
 
@@ -137,10 +139,11 @@ public:
         {
             pre[c].clear(); erLine[c].clear();
             for (int k = 0; k < 4; ++k) ap[c][k].d.clear();
-            hp[c].reset(); lp[c].reset(); dsBp[c].reset();
+            hp[c].reset(); lp[c].reset(); preDsBp[c].reset(); postDsBp[c].reset();
         }
         for (int i = 0; i < 8; ++i) { fdn[i].clear(); fdnLp[i] = 0; g[i] = 0; dlen[i] = 100; }
-        dsEnv = dkEnv = 0; lfoPhase = 0; counter = 0;
+        for (int c = 0; c < 2; ++c) preDsEnv[c] = postDsEnv[c] = 0.0f;
+        preDsLinkedEnv = postDsLinkedEnv = dkEnv = 0; lfoPhase = 0; counter = 0;
         grLast = wetLast = 0;
     }
 
@@ -157,14 +160,21 @@ public:
         {
             hp[c].highpass (p.lowCut, 0.7071f, sr);
             lp[c].lowpass (p.highCut, 0.7071f, sr);
-            dsBp[c].bandpass (p.deEssFreq, 1.4f, sr);
+            preDsBp[c].bandpass (p.deEssFreq, 1.4f, sr);
+            postDsBp[c].bandpass (p.deEssFreq, 1.4f, sr);
             for (int k = 0; k < 4; ++k)
             {
                 ap[c][k].g = cfg.diffusion;
                 ap[c][k].delay = std::max (1.0f, kApMs[k] * (c == 0 ? 1.0f : 1.07f) * 0.001f * sr);
             }
         }
-        const float dsThr = -6.0f - 34.0f * p.deEss;
+        const float dsThr = std::min (std::max (p.deEssThreshold, -60.0f), -6.0f);
+        const float dsRange = std::min (std::max (p.deEssRange * p.deEss, 0.0f), 18.0f);
+        const float dsAtk = 1.0f - std::exp (-1.0f / (std::max (0.1f, p.deEssAttack) * 0.001f * sr));
+        const float dsRel = 1.0f - std::exp (-1.0f / (std::max (10.0f, p.deEssRelease) * 0.001f * sr));
+        const bool dsPre = p.deEssMode == 0 || p.deEssMode == 2;
+        const bool dsPost = p.deEssMode == 1 || p.deEssMode == 2;
+        const float stageRange = p.deEssMode == 2 ? dsRange * 0.5f : dsRange;
         const float tgtSize = (0.4f + 1.6f * p.size) * cfg.sizeMul;
         const float tgtDec = std::min (std::max (p.decaySec, 0.1f), 30.0f);
         const float tgtPd = std::max (1.0f, p.preDelayMs * 0.001f * sr);
@@ -182,8 +192,6 @@ public:
         }
 
         float grMax = 0.0f, wetPk = 0.0f;
-        const float mixAmt = 1.0f;
-        (void) mixAmt;
 
         for (int s = 0; s < n; ++s)
         {
@@ -202,22 +210,26 @@ public:
             const float lvl = std::max (std::fabs (dl), std::fabs (dr));
             dkEnv += (lvl > dkEnv ? dkAtk : dkRel) * (lvl - dkEnv);
 
-            // de-esser en el envio a la reverb
+            // PRE de-esser: limpia la excitacion antes de entrar en la reverb.
             float sl = dl, sr2 = dr, grDb = 0.0f;
-            if (p.deEss > 0.001f)
+            if (p.deEss > 0.001f && dsPre)
             {
-                const float bl = dsBp[0].process (dl), br = dsBp[1].process (dr);
-                const float det = std::max (std::fabs (bl), std::fabs (br));
-                dsEnv += (det > dsEnv ? dsAtk : dsRel) * (det - dsEnv);
-                const float envDb = 20.0f * std::log10 (dsEnv + 1.0e-9f);
-                const float over = envDb - dsThr;
-                if (over > 0.0f)
-                {
-                    grDb = std::min (over * (1.0f - 1.0f / 6.0f), 20.0f);
-                    const float gain = std::pow (10.0f, -grDb / 20.0f);
-                    sl = dl - bl * (1.0f - gain);
-                    sr2 = dr - br * (1.0f - gain);
-                }
+                const float bandL = preDsBp[0].process (dl);
+                const float bandR = preDsBp[1].process (dr);
+                preDsEnv[0] += (std::fabs (bandL) > preDsEnv[0] ? dsAtk : dsRel) * (std::fabs (bandL) - preDsEnv[0]);
+                preDsEnv[1] += (std::fabs (bandR) > preDsEnv[1] ? dsAtk : dsRel) * (std::fabs (bandR) - preDsEnv[1]);
+                const float linkedDet = std::max (std::fabs (bandL), std::fabs (bandR));
+                preDsLinkedEnv += (linkedDet > preDsLinkedEnv ? dsAtk : dsRel) * (linkedDet - preDsLinkedEnv);
+                const float envL = p.deEssStereoLink ? preDsLinkedEnv : preDsEnv[0];
+                const float envR = p.deEssStereoLink ? preDsLinkedEnv : preDsEnv[1];
+                const float grL = std::min (std::max (20.0f * std::log10 (envL + 1.0e-9f) - dsThr, 0.0f), stageRange);
+                const float grR = std::min (std::max (20.0f * std::log10 (envR + 1.0e-9f) - dsThr, 0.0f), stageRange);
+                const float gainL = std::pow (10.0f, -grL / 20.0f);
+                const float gainR = std::pow (10.0f, -grR / 20.0f);
+                if (p.deEssType == 0) { sl *= gainL; sr2 *= gainR; }
+                else { sl -= bandL * (1.0f - gainL); sr2 -= bandR * (1.0f - gainR); }
+                grDb = std::max (grL, grR);
+                if (p.deEssAudition) { sl = bandL; sr2 = bandR; }
                 grMax = std::max (grMax, grDb);
             }
 
@@ -267,6 +279,28 @@ public:
             // tono
             wl = hp[0].process (lp[0].process (wl));
             wr = hp[1].process (lp[1].process (wr));
+
+            // POST de-esser: controla sibilancia ya presente en el retorno.
+            if (p.deEss > 0.001f && dsPost)
+            {
+                const float bandL = postDsBp[0].process (wl);
+                const float bandR = postDsBp[1].process (wr);
+                postDsEnv[0] += (std::fabs (bandL) > postDsEnv[0] ? dsAtk : dsRel) * (std::fabs (bandL) - postDsEnv[0]);
+                postDsEnv[1] += (std::fabs (bandR) > postDsEnv[1] ? dsAtk : dsRel) * (std::fabs (bandR) - postDsEnv[1]);
+                const float linkedDet = std::max (std::fabs (bandL), std::fabs (bandR));
+                postDsLinkedEnv += (linkedDet > postDsLinkedEnv ? dsAtk : dsRel) * (linkedDet - postDsLinkedEnv);
+                const float envL = p.deEssStereoLink ? postDsLinkedEnv : postDsEnv[0];
+                const float envR = p.deEssStereoLink ? postDsLinkedEnv : postDsEnv[1];
+                const float grL = std::min (std::max (20.0f * std::log10 (envL + 1.0e-9f) - dsThr, 0.0f), stageRange);
+                const float grR = std::min (std::max (20.0f * std::log10 (envR + 1.0e-9f) - dsThr, 0.0f), stageRange);
+                const float gainL = std::pow (10.0f, -grL / 20.0f);
+                const float gainR = std::pow (10.0f, -grR / 20.0f);
+                if (p.deEssType == 0) { wl *= gainL; wr *= gainR; }
+                else { wl -= bandL * (1.0f - gainL); wr -= bandR * (1.0f - gainR); }
+                grDb = std::max (grL, grR);
+                if (p.deEssAudition) { wl = bandL; wr = bandR; }
+                grMax = std::max (grMax, grDb);
+            }
 
             // ducking
             const float dg = 1.0f - duckv * std::min (1.0f, dkEnv * 4.0f);
@@ -327,11 +361,12 @@ private:
     float sr = 48000.0f;
     DelayLine pre[2], erLine[2], fdn[8];
     Allpass ap[2][4];
-    Biquad hp[2], lp[2], dsBp[2];
+    Biquad hp[2], lp[2], preDsBp[2], postDsBp[2];
     Smooth sizeSm, decSm, pdSm, erSm, mixSm, erLvSm, duckSm, modSm;
     float erGain[8] {}, erTapL[8] {}, erTapR[8] {};
     float fdnLp[8] {}, g[8] {}, dlen[8] {};
-    float dampA = 0.5f, lfoPhase = 0, dsEnv = 0, dkEnv = 0, dsAtk = 0.1f, dsRel = 0.001f, dkAtk = 0.1f, dkRel = 0.001f;
+    float dampA = 0.5f, lfoPhase = 0, dkEnv = 0, dkAtk = 0.1f, dkRel = 0.001f;
+    float preDsEnv[2] {}, postDsEnv[2] {}, preDsLinkedEnv = 0.0f, postDsLinkedEnv = 0.0f;
     float grLast = 0, wetLast = 0;
     int counter = 0;
     bool primed = false;

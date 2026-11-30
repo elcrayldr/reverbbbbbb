@@ -2,8 +2,8 @@
 
 Reverb vocal VST3 (Windows x64) con interfaz de procesador de rack 2U de hardware analogico.
 
-- **Motor:** FDN de 8 lineas (Hadamard), difusion de entrada, primeras reflexiones, modulacion, pre-delay.
-  4 motores: HALL, ROOM, PLATE, CHAMBER.
+- **Motor actual:** una FDN de 8 líneas (Hadamard), con difusión, primeras reflexiones, modulación y pre-delay. HALL, ROOM, PLATE y CHAMBER son actualmente variantes de configuración de esta arquitectura; todavía no son motores DSP independientes.
+- **Uso AUX:** MIX arranca al 100 % wet para evitar duplicar la señal seca en un retorno. El control MIX sigue disponible para usos insert o ajustes manuales.
 - **Vocal control:** de-esser en el envio a la reverb (con medidor de reduccion de ganancia) y ducking por la voz seca.
 - **Tono:** corte de graves, corte de agudos y amortiguacion de agudos (HF damp).
 - **GUI:** frontal 19" 2U, 8 secciones (INPUT, REVERB ENGINE, SPACE, REFLECTIONS, MODULATION, TONE, VOCAL CONTROL, OUTPUT),
@@ -31,7 +31,7 @@ JUCE 8.0.6 se descarga solo con CMake (FetchContent).
 
 ## Estructura
 
-- `Source/ReverbCore.h`: DSP en C++ puro (probado de forma aislada: decae al RT60 pedido, estable en extremos).
+- `Source/ReverbCore.h`: DSP en C++ puro. Pendiente de una batería reproducible de pruebas de respuesta impulsional, RT60, estabilidad y carga.
 - `Source/PluginProcessor.*`: parametros, medidores, bypass con crossfade.
 - `Source/Hardware.h`: chasis, knobs, fader, VU, LEDs, LCD, interruptor.
 - `Source/PluginEditor.*`: composicion del frontal y escalado.

@@ -19,6 +19,14 @@ namespace ids
     inline constexpr const char* damping   = "damping";
     inline constexpr const char* deEss     = "deEss";
     inline constexpr const char* deEssFreq = "deEssFreq";
+    inline constexpr const char* deEssThreshold = "deEssThreshold";
+    inline constexpr const char* deEssRange = "deEssRange";
+    inline constexpr const char* deEssAttack = "deEssAttack";
+    inline constexpr const char* deEssRelease = "deEssRelease";
+    inline constexpr const char* deEssMode = "deEssMode";
+    inline constexpr const char* deEssType = "deEssType";
+    inline constexpr const char* deEssAudition = "deEssAudition";
+    inline constexpr const char* deEssStereoLink = "deEssStereoLink";
     inline constexpr const char* duck      = "duck";
     inline constexpr const char* mix       = "mix";
     inline constexpr const char* outGain   = "outGain";
@@ -51,9 +59,19 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     fl (ids::highCut,   "High Cut",     { 1000.0f, 20000.0f, 1.0f, 0.35f }, 11000.0f, "Hz");
     fl (ids::damping,   "HF Damping",   { 0.0f, 1.0f, 0.001f },           0.4f,    "");
     fl (ids::deEss,     "De-Ess Amount",{ 0.0f, 1.0f, 0.001f },           0.0f,    "");
-    fl (ids::deEssFreq, "De-Ess Freq",  { 3000.0f, 10000.0f, 10.0f, 0.6f }, 6500.0f, "Hz");
+    fl (ids::deEssFreq, "De-Ess Freq",  { 3000.0f, 16000.0f, 10.0f, 0.6f }, 7200.0f, "Hz");
+    fl (ids::deEssThreshold, "De-Ess Threshold", { -60.0f, -6.0f, 0.1f }, -30.0f, "dB");
+    fl (ids::deEssRange, "De-Ess Range", { 0.0f, 18.0f, 0.1f }, 6.0f, "dB");
+    fl (ids::deEssAttack, "De-Ess Attack", { 0.1f, 20.0f, 0.1f, 0.5f }, 2.0f, "ms");
+    fl (ids::deEssRelease, "De-Ess Release", { 10.0f, 500.0f, 1.0f, 0.5f }, 90.0f, "ms");
+    l.add (std::make_unique<juce::AudioParameterChoice> (ParameterID { ids::deEssMode, 1 }, "De-Ess Position",
+                                                         juce::StringArray { "PRE", "POST", "DUAL" }, 0));
+    l.add (std::make_unique<juce::AudioParameterChoice> (ParameterID { ids::deEssType, 1 }, "De-Ess Type",
+                                                         juce::StringArray { "WIDE", "SPLIT" }, 1));
+    l.add (std::make_unique<juce::AudioParameterBool> (ParameterID { ids::deEssAudition, 1 }, "De-Ess Audition", false));
+    l.add (std::make_unique<juce::AudioParameterBool> (ParameterID { ids::deEssStereoLink, 1 }, "De-Ess Stereo Link", true));
     fl (ids::duck,      "Vocal Duck",   { 0.0f, 1.0f, 0.001f },           0.0f,    "");
-    fl (ids::mix,       "Mix",          { 0.0f, 1.0f, 0.001f },           0.25f,   "");
+    fl (ids::mix,       "Mix",          { 0.0f, 1.0f, 0.001f },           1.0f,    "");
     fl (ids::outGain,   "Output Gain",  { -24.0f, 12.0f, 0.1f },          0.0f,    "dB");
     l.add (std::make_unique<juce::AudioParameterBool> (ParameterID { ids::bypass, 1 }, "Bypass", false));
     return l;

@@ -31,6 +31,20 @@ private:
     std::unique_ptr<hw::EngineSelector> engineSelector;
     std::vector<std::unique_ptr<hw::KnobCell>> knobs;
     std::unique_ptr<hw::KnobCell> mixFader;
+    juce::ComboBox presetSelector;
+    hw::RackPushButton deEssExpandButton { "DE-ESS ADV" };
+    hw::KnobCell* deEssAmountControl = nullptr;
+    hw::KnobCell* deEssFreqControl = nullptr;
+    hw::KnobCell* duckControl = nullptr;
+    bool deEssExpanded = false;
+    std::vector<hw::KnobCell*> deEssAdvancedKnobs;
+    juce::ComboBox deEssModeSelector, deEssTypeSelector;
+    juce::ToggleButton deEssAuditionButton { "AUDITION" }, deEssStereoLinkButton { "ST LINK" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> deEssModeAttach, deEssTypeAttach;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> deEssAuditionAttach, deEssStereoLinkAttach;
+
+    void applyVocalPreset (int presetId);
+    void setDeEssExpanded (bool expanded);
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttach;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalSpaceEditor)

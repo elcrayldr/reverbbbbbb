@@ -85,8 +85,8 @@ inline Image makeBrushedTexture (int w, int h, int earPx)
             const bool ear = x < earPx || x >= w - earPx;
             float r, g, b, amp;
             if (ear) { r = 176; g = 178; b = 182; amp = 11.0f; }
-            else     { r = 44;  g = 46;  b = 50;  amp = 5.0f; }
-            const float n = rowOff[(size_t) y] * 0.6f + streak * 6.0f + (rng.nextFloat() - 0.5f) * 0.5f;
+            else     { r = 44;  g = 46;  b = 50;  amp = 8.0f; }
+            const float n = rowOff[(size_t) y] * 0.6f + streak * 9.0f + (rng.nextFloat() - 0.5f) * 0.5f;
             const float k = n * amp / 4.0f;
             auto cl = [] (float v) { return (uint8) jlimit (0.0f, 255.0f, v); };
             bd.setPixelColour (x, y, Colour (cl ((r + k) * vy), cl ((g + k) * vy), cl ((b + k) * vy)));
@@ -111,6 +111,18 @@ public:
         const float W = (float) ui::kW, H = (float) ui::kH, E = (float) ui::kEar;
         g.setImageResamplingQuality (Graphics::highResamplingQuality);
         g.drawImage (tex, 0, 0, ui::kW, ui::kH, 0, 0, tex.getWidth(), tex.getHeight());
+
+        // Reflejo especular longitudinal y sombreado perimetral del frontal metalico.
+        g.setGradientFill (ColourGradient (Colour (0x26ffffff), 0.0f, 0.0f,
+                                           Colour (0x08000000), 0.0f, H * 0.58f, false));
+        g.fillRect (0.0f, 0.0f, W, H);
+        g.setGradientFill (ColourGradient (Colour (0x00000000), 0.0f, H * 0.52f,
+                                           Colour (0x65000000), 0.0f, H, false));
+        g.fillRect (0.0f, 0.0f, W, H);
+        g.setColour (Colours::white.withAlpha (0.10f));
+        g.fillRect (E + 1.0f, 2.0f, W - 2.0f * E - 2.0f, 0.7f);
+        g.setColour (Colours::black.withAlpha (0.30f));
+        g.fillRect (E + 1.0f, H - 3.0f, W - 2.0f * E - 2.0f, 1.0f);
 
         // juntas orejas / placa
         for (float x : { E, W - E })
@@ -244,6 +256,30 @@ public:
         const auto dot = polar (c, bodyR * 0.90f, angle);
         g.setColour (col::print);
         g.fillEllipse (dot.x - 1.8f, dot.y - 1.8f, 3.6f, 3.6f);
+    }
+
+    void drawComboBox (Graphics& g, int width, int height, bool isButtonDown,
+                       int buttonX, int buttonY, int buttonW, int buttonH, ComboBox&) override
+    {
+        const Rectangle<float> outer (0.5f, 0.5f, (float) width - 1.0f, (float) height - 1.0f);
+        g.setColour (Colours::black.withAlpha (0.75f));
+        g.fillRoundedRectangle (outer.translated (0.0f, 1.5f), 3.0f);
+        g.setGradientFill (ColourGradient (Colour (0xff777b80), outer.getX(), outer.getY(),
+                                           Colour (0xff25282c), outer.getRight(), outer.getBottom(), false));
+        g.fillRoundedRectangle (outer, 3.0f);
+        const auto display = outer.reduced (2.0f);
+        g.setGradientFill (ColourGradient (Colour (0xff090a0b), display.getX(), display.getY(),
+                                           Colour (0xff1a1b1d), display.getX(), display.getBottom(), false));
+        g.fillRoundedRectangle (display, 2.0f);
+        g.setColour (Colours::white.withAlpha (0.18f));
+        g.drawRoundedRectangle (display, 2.0f, 0.7f);
+
+        const float cx = (float) buttonX + (float) buttonW * 0.5f;
+        const float cy = (float) buttonY + (float) buttonH * 0.5f;
+        Path arrow;
+        arrow.addTriangle (cx - 4.5f, cy - 2.0f, cx + 4.5f, cy - 2.0f, cx, cy + 3.5f);
+        g.setColour (col::amber.withAlpha (isButtonDown ? 1.0f : 0.88f));
+        g.fillPath (arrow);
     }
 
     int getSliderThumbRadius (Slider&) override { return 15; }
@@ -684,4 +720,42 @@ public:
 private:
     String upText, downText;
 };
+
+class RackPushButton : public Button
+{
+public:
+    explicit RackPushButton (String caption) : Button ("rackPushButton"), text (std::move (caption))
+    {
+        setMouseCursor (MouseCursor::PointingHandCursor);
+    }
+
+    void paintButton (Graphics& g, bool highlighted, bool down) override
+    {
+        const auto b = getLocalBounds().toFloat();
+        const auto bezel = b.reduced (1.0f);
+        g.setColour (Colours::black.withAlpha (0.72f));
+        g.fillRoundedRectangle (bezel.translated (0.0f, 2.0f), 4.0f);
+        g.setGradientFill (ColourGradient (Colour (0xff777b80), bezel.getX(), bezel.getY(),
+                                           Colour (0xff17191c), bezel.getRight(), bezel.getBottom(), false));
+        g.fillRoundedRectangle (bezel, 4.0f);
+        const auto cap = bezel.reduced (3.0f).translated (0.0f, down ? 1.5f : 0.0f);
+        g.setGradientFill (ColourGradient (down ? Colour (0xff17191c) : Colour (0xffd7d9dc),
+                                           cap.getX(), cap.getY(),
+                                           down ? Colour (0xff34373b) : Colour (0xff55595e),
+                                           cap.getRight(), cap.getBottom(), false));
+        g.fillRoundedRectangle (cap, 2.5f);
+        g.setColour (Colours::white.withAlpha (highlighted ? 0.48f : 0.22f));
+        g.drawRoundedRectangle (cap.reduced (0.5f), 2.0f, 0.8f);
+        const auto led = Rectangle<float> (cap.getRight() - 12.0f, cap.getCentreY() - 2.5f, 5.0f, 5.0f);
+        g.setColour (getToggleState() ? col::amber : col::amber.withMultipliedBrightness (0.18f));
+        g.fillEllipse (led);
+        g.setColour (col::print.withAlpha (0.96f));
+        g.setFont (mono (9.5f));
+        g.drawText (text, cap.reduced (5.0f, 0.0f).withTrimmedRight (10.0f), Justification::centred, false);
+    }
+
+private:
+    String text;
+};
+
 } // namespace hw
