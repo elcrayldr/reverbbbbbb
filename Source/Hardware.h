@@ -85,8 +85,8 @@ inline Image makeBrushedTexture (int w, int h, int earPx)
             const bool ear = x < earPx || x >= w - earPx;
             float r, g, b, amp;
             if (ear) { r = 176; g = 178; b = 182; amp = 11.0f; }
-            else     { r = 44;  g = 46;  b = 50;  amp = 5.0f; }
-            const float n = rowOff[(size_t) y] * 0.6f + streak * 6.0f + (rng.nextFloat() - 0.5f) * 0.5f;
+            else     { r = 44;  g = 46;  b = 50;  amp = 8.0f; }
+            const float n = rowOff[(size_t) y] * 0.6f + streak * 9.0f + (rng.nextFloat() - 0.5f) * 0.5f;
             const float k = n * amp / 4.0f;
             auto cl = [] (float v) { return (uint8) jlimit (0.0f, 255.0f, v); };
             bd.setPixelColour (x, y, Colour (cl ((r + k) * vy), cl ((g + k) * vy), cl ((b + k) * vy)));
@@ -111,6 +111,18 @@ public:
         const float W = (float) ui::kW, H = (float) ui::kH, E = (float) ui::kEar;
         g.setImageResamplingQuality (Graphics::highResamplingQuality);
         g.drawImage (tex, 0, 0, ui::kW, ui::kH, 0, 0, tex.getWidth(), tex.getHeight());
+
+        // Reflejo especular longitudinal y sombreado perimetral del frontal metalico.
+        g.setGradientFill (ColourGradient (Colour (0x26ffffff), 0.0f, 0.0f,
+                                           Colour (0x08000000), 0.0f, H * 0.58f, false));
+        g.fillRect (0.0f, 0.0f, W, H);
+        g.setGradientFill (ColourGradient (Colour (0x00000000), 0.0f, H * 0.52f,
+                                           Colour (0x65000000), 0.0f, H, false));
+        g.fillRect (0.0f, 0.0f, W, H);
+        g.setColour (Colours::white.withAlpha (0.10f));
+        g.fillRect (E + 1.0f, 2.0f, W - 2.0f * E - 2.0f, 0.7f);
+        g.setColour (Colours::black.withAlpha (0.30f));
+        g.fillRect (E + 1.0f, H - 3.0f, W - 2.0f * E - 2.0f, 1.0f);
 
         // juntas orejas / placa
         for (float x : { E, W - E })
