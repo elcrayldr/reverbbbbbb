@@ -41,12 +41,13 @@ VocalSpaceEditor::VocalSpaceEditor (VocalSpaceProcessor& p)
     content.addAndMakeVisible (sigLed);
 
     // Presets vocales: escriben en parametros reales del DSP.
-    presetSelector.addItem ("LEAD - MODERN PLATE", 1);
-    presetSelector.addItem ("LEAD - DARK PLATE", 2);
-    presetSelector.addItem ("LEAD - TIGHT ROOM", 3);
-    presetSelector.addItem ("LEAD - WIDE HALL", 4);
-    presetSelector.addItem ("DOUBLES - WIDE CHAMBER", 5);
-    presetSelector.addItem ("ADLIBS - LONG HALL", 6);
+    presetSelector.addItem ("LOAD VOCAL PRESET...", 1);
+    presetSelector.addItem ("LEAD - MODERN PLATE", 2);
+    presetSelector.addItem ("LEAD - DARK PLATE", 3);
+    presetSelector.addItem ("LEAD - TIGHT ROOM", 4);
+    presetSelector.addItem ("LEAD - WIDE HALL", 5);
+    presetSelector.addItem ("DOUBLES - WIDE CHAMBER", 6);
+    presetSelector.addItem ("ADLIBS - LONG HALL", 7);
     presetSelector.setSelectedId (1, dontSendNotification);
     presetSelector.setBounds (X[1] + 10, 126, 176, 22);
     presetSelector.onChange = [this] { applyVocalPreset (presetSelector.getSelectedId()); };
@@ -151,10 +152,10 @@ void VocalSpaceEditor::applyVocalPreset (int presetId)
         { 0, 0.78f, 3.80f, 96.0f, 0.24f, 0.76f, 0.36f, 0.18f, 200.0f, 12000.0f, 0.34f, 0.38f, 7000.0f, 0.48f, 1.0f, 0.0f, 0.0f }
     };
 
-    if (presetId < 1 || presetId > (int) (sizeof (presets) / sizeof (presets[0])))
+    if (presetId < 2 || presetId > (int) (sizeof (presets) / sizeof (presets[0])) + 1)
         return;
 
-    const auto& v = presets[presetId - 1];
+    const auto& v = presets[presetId - 2];
     auto set = [this] (const char* id, float value)
     {
         if (auto* param = proc.apvts.getParameter (id))
