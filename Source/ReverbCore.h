@@ -17,7 +17,7 @@ struct Params
     float modRate = 0.8f, modDepth = 0.3f;
     float lowCut = 80.0f, highCut = 12000.0f, damping = 0.4f;
     float deEss = 0.0f, deEssFreq = 6500.0f, duck = 0.0f;
-    float mix = 0.3f;
+    float mix = 1.0f;
 };
 
 struct DelayLine
@@ -182,8 +182,6 @@ public:
         }
 
         float grMax = 0.0f, wetPk = 0.0f;
-        const float mixAmt = 1.0f;
-        (void) mixAmt;
 
         for (int s = 0; s < n; ++s)
         {
