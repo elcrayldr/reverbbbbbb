@@ -37,7 +37,7 @@ Scope: source-level wiring review of the current branch. This document does not 
 
 - A vocal preset selector now contains six starting points: Modern Plate Lead, Dark Plate Lead, Tight Room Lead, Wide Hall Lead, Wide Chamber Doubles and Long Hall Adlibs.
 - Presets write to actual APVTS parameters and are reflected by the controls and saved with plugin state. The selector opens on a neutral placeholder so opening the editor does not overwrite a project state.
-- The De-Esser controls are now collapsible. Hiding the controls only hides their GUI components; it does not disable or reset the DSP parameters.
+- The De-Esser controls are now collapsible. The expanded rack panel exposes Threshold, Range, Attack, Release, PRE/POST/DUAL, WIDE/SPLIT, Audition and Stereo Link, all attached to APVTS parameters. Hiding the controls only hides their GUI components; it does not disable or reset the DSP parameters.
 - The chassis already used a generated brushed-metal texture. The latest pass increases grain contrast and adds specular faceplate shading. A tactile recessed pushbutton component is used for the De-Esser disclosure.
 - This remains a vector-rendered interface, not a photograph. Lighting, bevels, texture and shadows can be refined further without turning the entire GUI into a static bitmap.
 
