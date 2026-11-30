@@ -74,6 +74,10 @@ int main()
     base.damping = 0.45f;
     base.deEss = 0.55f;
     base.deEssFreq = 7100.0f;
+    base.deEssThreshold = -38.0f;
+    base.deEssRange = 8.0f;
+    base.deEssAttack = 1.5f;
+    base.deEssRelease = 110.0f;
     base.duck = 0.35f;
     base.mix = 1.0f;
 
@@ -99,6 +103,15 @@ int main()
         { "damping", [] (cray::Params& p) { p.damping = 0.92f; } },
         { "de-ess amount", [] (cray::Params& p) { p.deEss = 0.0f; } },
         { "de-ess frequency", [] (cray::Params& p) { p.deEssFreq = 3500.0f; } },
+        { "de-ess threshold", [] (cray::Params& p) { p.deEssThreshold = -18.0f; } },
+        { "de-ess range", [] (cray::Params& p) { p.deEssRange = 2.0f; } },
+        { "de-ess attack", [] (cray::Params& p) { p.deEssAttack = 12.0f; } },
+        { "de-ess release", [] (cray::Params& p) { p.deEssRelease = 320.0f; } },
+        { "de-ess post mode", [] (cray::Params& p) { p.deEssMode = 1; } },
+        { "de-ess dual mode", [] (cray::Params& p) { p.deEssMode = 2; } },
+        { "de-ess wide type", [] (cray::Params& p) { p.deEssType = 0; } },
+        { "de-ess audition", [] (cray::Params& p) { p.deEssAudition = true; } },
+        { "de-ess stereo link", [] (cray::Params& p) { p.deEssStereoLink = false; } },
         { "duck", [] (cray::Params& p) { p.duck = 1.0f; } },
         { "mix", [] (cray::Params& p) { p.mix = 0.25f; } }
     };
