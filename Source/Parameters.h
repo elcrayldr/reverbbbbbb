@@ -53,7 +53,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     fl (ids::deEss,     "De-Ess Amount",{ 0.0f, 1.0f, 0.001f },           0.0f,    "");
     fl (ids::deEssFreq, "De-Ess Freq",  { 3000.0f, 10000.0f, 10.0f, 0.6f }, 6500.0f, "Hz");
     fl (ids::duck,      "Vocal Duck",   { 0.0f, 1.0f, 0.001f },           0.0f,    "");
-    fl (ids::mix,       "Mix",          { 0.0f, 1.0f, 0.001f },           0.25f,   "");
+    fl (ids::mix,       "Mix",          { 0.0f, 1.0f, 0.001f },           1.0f,    "");
     fl (ids::outGain,   "Output Gain",  { -24.0f, 12.0f, 0.1f },          0.0f,    "dB");
     l.add (std::make_unique<juce::AudioParameterBool> (ParameterID { ids::bypass, 1 }, "Bypass", false));
     return l;
