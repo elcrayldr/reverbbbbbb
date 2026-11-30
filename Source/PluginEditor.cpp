@@ -1,0 +1,124 @@
+#include "PluginEditor.h"
+
+using namespace juce;
+
+VocalSpaceEditor::VocalSpaceEditor (VocalSpaceProcessor& p)
+    : AudioProcessorEditor (&p), proc (p)
+{
+    namespace ids = cray::ids;
+
+    content.setLookAndFeel (&lnf);
+    addAndMakeVisible (content);
+    content.setBounds (0, 0, ui::kW, ui::kH);
+    content.addAndMakeVisible (chassis);
+    chassis.setBounds (0, 0, ui::kW, ui::kH);
+
+    // formatos de lectura numerica
+    auto dB   = [] (float v) { return String (v, 1) + " dB"; };
+    auto pct  = [] (float v) { return String (juce::roundToInt (v * 100.0f)) + " %"; };
+    auto sec  = [] (float v) { return String (v, v < 10.0f ? 2 : 1) + " s"; };
+    auto ms   = [] (float v) { return String (v, 1) + " ms"; };
+    auto hz   = [] (float v) { return v >= 1000.0f ? String (v / 1000.0f, 2) + " kHz" : String (juce::roundToInt (v)) + " Hz"; };
+    auto rate = [] (float v) { return String (v, 2) + " Hz"; };
+
+    auto addKnob = [this] (const char* id, const char* name, hw::KnobCell::Fmt fmt, int x, int y, bool big)
+    {
+        auto k = std::make_unique<hw::KnobCell> (proc.apvts, id, name, std::move (fmt));
+        k->setBounds (x, y, big ? 130 : 86, big ? 190 : 130);
+        k->onTouch = [this] (const String& n, const String& v) { lcd.setLine2 (n + "  " + v); };
+        content.addAndMakeVisible (*k);
+        knobs.push_back (std::move (k));
+    };
+
+    const int* X = ui::kSecX;
+
+    // 01 INPUT
+    vuIn.setBounds (X[0] + 20, 68, 196, 100);
+    content.addAndMakeVisible (vuIn);
+    addKnob (ids::inGain, "IN GAIN", dB, X[0] + 20, 198, false);
+    sigLed.setBounds (X[0] + 140, 236, 56, 36);
+    content.addAndMakeVisible (sigLed);
+
+    // 02 REVERB ENGINE
+    lcd.setBounds (X[1] + 10, 68, 128, 54);
+    content.addAndMakeVisible (lcd);
+    tailLed.setBounds (X[1] + 146, 72, 40, 40);
+    content.addAndMakeVisible (tailLed);
+    engineSelector = std::make_unique<hw::EngineSelector> (proc.apvts, ids::engine,
+                                                           StringArray { "HALL", "ROOM", "PLATE", "CHAMBER" });
+    engineSelector->setBounds (X[1] + 8, 130, 180, 196);
+    content.addAndMakeVisible (*engineSelector);
+
+    // 03 SPACE
+    addKnob (ids::decay,    "DECAY",     sec, X[2] + 12,  100, true);
+    addKnob (ids::size,     "SIZE",      pct, X[2] + 158, 66,  false);
+    addKnob (ids::preDelay, "PRE-DELAY", ms,  X[2] + 158, 198, false);
+
+    // 04 REFLECTIONS
+    addKnob (ids::erLevel,  "LEVEL",  pct, X[3] + 45, 66,  false);
+    addKnob (ids::erSpread, "SPREAD", pct, X[3] + 45, 198, false);
+
+    // 05 MODULATION
+    addKnob (ids::modRate,  "RATE",  rate, X[4] + 45, 66,  false);
+    addKnob (ids::modDepth, "DEPTH", pct,  X[4] + 45, 198, false);
+
+    // 06 TONE
+    addKnob (ids::damping,  "HF DAMP",  pct, X[5] + 12,  100, true);
+    addKnob (ids::lowCut,   "LOW CUT",  hz,  X[5] + 158, 66,  false);
+    addKnob (ids::highCut,  "HIGH CUT", hz,  X[5] + 158, 198, false);
+
+    // 07 VOCAL CONTROL
+    grMeter.setBounds (X[6] + 12, 66, 56, 262);
+    content.addAndMakeVisible (grMeter);
+    addKnob (ids::deEss,     "DE-ESS",  pct, X[6] + 82,  66,  false);
+    addKnob (ids::deEssFreq, "FREQ",    hz,  X[6] + 82,  198, false);
+    addKnob (ids::duck,      "DUCK",    pct, X[6] + 160, 100, true);
+
+    // 08 OUTPUT
+    vuOut.setBounds (X[7] + 10, 68, 196, 100);
+    content.addAndMakeVisible (vuOut);
+    addKnob (ids::outGain, "OUT GAIN", dB, X[7] + 8, 198, false);
+    mixFader = std::make_unique<hw::KnobCell> (proc.apvts, ids::mix, "MIX", pct, Slider::LinearVertical);
+    mixFader->setBounds (X[7] + 100, 176, 52, 154);
+    mixFader->onTouch = [this] (const String& n, const String& v) { lcd.setLine2 (n + "  " + v); };
+    content.addAndMakeVisible (*mixFader);
+    bypassSwitch.setBounds (X[7] + 160, 190, 48, 100);
+    content.addAndMakeVisible (bypassSwitch);
+    bypassAttach = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, ids::bypass, bypassSwitch);
+    bypassLed.setBounds (X[7] + 172, 298, 24, 24);
+    content.addAndMakeVisible (bypassLed);
+
+    setResizable (true, true);
+    setResizeLimits (960, (int) (960.0 * ui::kH / ui::kW), 2880, (int) (2880.0 * ui::kH / ui::kW));
+    getConstrainer()->setFixedAspectRatio ((double) ui::kW / (double) ui::kH);
+    setSize (1440, (int) (1440.0 * ui::kH / ui::kW));
+
+    startTimerHz (30);
+}
+
+VocalSpaceEditor::~VocalSpaceEditor()
+{
+    stopTimer();
+    content.setLookAndFeel (nullptr);
+}
+
+void VocalSpaceEditor::resized()
+{
+    const float s = (float) getWidth() / (float) ui::kW;
+    content.setTransform (AffineTransform::scale (s));
+}
+
+void VocalSpaceEditor::timerCallback()
+{
+    auto& m = proc.meters;
+    vuIn.setLevels (m.inRms.load(), m.inPeak.load());
+    vuOut.setLevels (m.outRms.load(), m.outPeak.load());
+    grMeter.setGr (m.grDb.load());
+    sigLed.setOn (m.inPeak.load() > 0.001f);          // senal presente (> -60 dBFS)
+    tailLed.setOn (m.wet.load() > 0.0005f);           // cola de reverb activa (> -66 dBFS)
+    bypassLed.setOn (proc.apvts.getRawParameterValue (cray::ids::bypass)->load() > 0.5f);
+
+    static const char* names[4] = { "HALL", "ROOM", "PLATE", "CHAMBER" };
+    const int e = juce::jlimit (0, 3, (int) std::lround (proc.apvts.getRawParameterValue (cray::ids::engine)->load()));
+    lcd.setMain (names[e]);
+}

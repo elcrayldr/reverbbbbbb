@@ -1,0 +1,37 @@
+#pragma once
+#include <juce_audio_utils/juce_audio_utils.h>
+#include <memory>
+#include <vector>
+#include "PluginProcessor.h"
+#include "Hardware.h"
+
+class VocalSpaceEditor : public juce::AudioProcessorEditor, private juce::Timer
+{
+public:
+    explicit VocalSpaceEditor (VocalSpaceProcessor&);
+    ~VocalSpaceEditor() override;
+
+    void paint (juce::Graphics&) override {}
+    void resized() override;
+
+private:
+    void timerCallback() override;
+
+    VocalSpaceProcessor& proc;
+    hw::RackLookAndFeel lnf;          // se declara primero: se destruye el ultimo
+    juce::Component content;          // frontal en coordenadas base (ui::kW x ui::kH), escalado por transformacion
+    hw::Chassis chassis;
+    hw::VuMeter vuIn { "IN" }, vuOut { "OUT" };
+    hw::LcdDisplay lcd;
+    hw::GrMeter grMeter;
+    hw::LedLamp sigLed { hw::col::ledGreen, "SIGNAL" };
+    hw::LedLamp tailLed { hw::col::amber, "TAIL" };
+    hw::LedLamp bypassLed { hw::col::amber };
+    hw::RackSwitch bypassSwitch { "ACTIVE", "BYPASS" };
+    std::unique_ptr<hw::EngineSelector> engineSelector;
+    std::vector<std::unique_ptr<hw::KnobCell>> knobs;
+    std::unique_ptr<hw::KnobCell> mixFader;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttach;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VocalSpaceEditor)
+};
